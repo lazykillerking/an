@@ -32,6 +32,8 @@ window.rainConfig = {
   introDelayMs: 550,
   tailFade: 0.19,
   highlightChance: 0.018,
+  startupStaggerMs: 2200,
+  respawnStaggerMs: 900,
 
   // Edit this list to change the particle countdown and message sequence.
   countdown: {

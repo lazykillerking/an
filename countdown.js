@@ -4,11 +4,11 @@
   const settings = window.rainConfig?.countdown || {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const particleCount = settings.particleCount ?? 900;
-  const sequence = (settings.sequence?.length ? settings.sequence : ['3', '2', '1', 'HAPPY', 'BIRTHDAY', 'TO', '[NAME]'])
+  const sequence = (settings.sequence?.length ? settings.sequence : ['3', '2', '1', 'HAPPY', 'BIRTHDAY', 'TO', 'ANEESHA'])
     .map(value => String(value));
   const colors = ['#ff86bb', '#ffd0e5', '#f0529a', '#ffffff'];
   let width = 0, height = 0, scale = 1;
-  let particles = [], targets = [], scatterPoints = [], offscreenPoints = [];
+  let particles = [], targets = [], scatterPoints = [], finalScatterPoints = [];
   let raf = 0, lastTime = 0, elapsed = 0;
 
   const rand = (min, max) => min + Math.random() * (max - min);
@@ -58,7 +58,9 @@
       const distance = rand(scatterRadius * 0.35, scatterRadius);
       return { x: anchor.x + Math.cos(angle) * distance, y: anchor.y + Math.sin(angle) * distance };
     }));
-    offscreenPoints = Array.from({ length: particleCount }, () => {
+    const finalScatterCount = Math.floor(particleCount * (settings.finalScatterFraction ?? 0.78));
+    finalScatterPoints = Array.from({ length: particleCount }, (_, i) => {
+      if (i >= finalScatterCount) return { x: rand(0, width), y: rand(0, height) };
       const side = Math.floor(Math.random() * 4);
       if (side === 0) return { x: rand(-width * 0.35, -30), y: rand(0, height) };
       if (side === 1) return { x: rand(width + 30, width * 1.35), y: rand(0, height) };
@@ -139,13 +141,10 @@
           if (finalElapsed < finalHold || finalScatter === 0) {
             x = finalTarget.x;
             y = finalTarget.y;
-          } else if (i < finalScatterCount) {
-            const amount = ease((finalElapsed - finalHold) / finalScatter);
-            x = finalTarget.x + (offscreenPoints[i].x - finalTarget.x) * amount;
-            y = finalTarget.y + (offscreenPoints[i].y - finalTarget.y) * amount;
           } else {
-            x = finalTarget.x;
-            y = finalTarget.y;
+            const amount = ease((finalElapsed - finalHold) / finalScatter);
+            x = finalTarget.x + (finalScatterPoints[i].x - finalTarget.x) * amount;
+            y = finalTarget.y + (finalScatterPoints[i].y - finalTarget.y) * amount;
           }
         } else if (transitionTime < hold) {
           x = targets[currentIndex][i].x;
