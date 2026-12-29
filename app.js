@@ -35,9 +35,13 @@
       const trail = randomInt(config.trailLengthMin ?? 9, config.trailLengthMax ?? 25);
       const size = randomBetween(settings.fontSizeMin ?? 11, settings.fontSizeMax ?? 15);
       const step = size * 1.5;
+      const visibleAtStart = Math.random() < (config.initialVisibleFraction ?? 0.3);
+      const initialY = visibleAtStart
+        ? randomBetween(-trail * step, height)
+        : -trail * step - Math.random() * height * 0.12;
       return {
         x: index * cellGap + Math.random() * 3,
-        y: -trail * step - Math.random() * height * 0.25,
+        y: initialY,
         speed: randomBetween(config.speedMin ?? 45, config.speedMax ?? 160),
         size,
         chars: Array.from({ length: trail }, nextGlyph),

@@ -35,6 +35,7 @@
         highlightChance: number(values, 'RAIN_HIGHLIGHT_CHANCE', 0.018),
         startupStaggerMs: number(values, 'RAIN_STARTUP_STAGGER_MS', 2200),
         respawnStaggerMs: number(values, 'RAIN_RESPAWN_STAGGER_MS', 900),
+        initialVisibleFraction: number(values, 'RAIN_INITIAL_VISIBLE_FRACTION', 0.3),
         countdown: {
           particleCount: number(values, 'COUNTDOWN_PARTICLE_COUNT', 1600),
           sequence: list(values, 'COUNTDOWN_SEQUENCE', '3|2|1|HAPPY|BIRTHDAY|TO|ANEESHA', '|'),
