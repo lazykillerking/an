@@ -12,6 +12,7 @@
   let raf = 0;
   let lastTime = 0;
   let elapsed = 0;
+  let scattered = false;
 
   const rand = (min, max) => min + Math.random() * (max - min);
   const ease = t => {
@@ -53,7 +54,8 @@
     if (!particles.length) {
       particles = Array.from({ length: particleCount }, () => ({
         x: rand(0, width), y: rand(0, height),
-        driftX: rand(-20, 20), driftY: rand(-20, 20),
+        driftX: rand(-34, 34), driftY: rand(-34, 34),
+        scatterX: rand(0, width), scatterY: rand(0, height),
         radius: rand(1.7, 3.5), color: colors[Math.floor(Math.random() * colors.length)],
         glow: rand(2, 9)
       }));
@@ -67,15 +69,15 @@
     elapsed += reducedMotion ? 0.05 : dt;
     ctx.clearRect(0, 0, width, height);
 
-    // A short drift lets the loose cloud read as floating before it gathers.
-    const gatherStart = reducedMotion ? 0 : 0.55;
+    // Let the loose cloud roam before it gathers into the countdown.
+    const gatherStart = reducedMotion ? 0 : 2.5;
     const gatherDuration = reducedMotion ? 0 : 0.9;
     const numberWindow = 1.25;
     const transitionDuration = reducedMotion ? 0 : 0.5;
     let destination = targets[3];
-    let alpha = 1;
     let fromTargets = null;
     let moveProgress = 1;
+    let scatterProgress = null;
     const afterGather = elapsed - gatherStart - gatherDuration;
     const stageSpan = transitionDuration + numberWindow;
     if (afterGather >= numberWindow) {
@@ -92,8 +94,7 @@
           destination = targets[1];
         } else {
           destination = targets[1];
-          alpha = Math.max(0, 1 - (afterTwo - stageSpan) / 0.7);
-          if (alpha <= 0) { ctx.clearRect(0, 0, width, height); return; }
+          scatterProgress = ease((afterTwo - stageSpan) / 0.85);
         }
       }
     }
@@ -101,16 +102,39 @@
     particles.forEach((particle, i) => {
       let x, y;
       if (elapsed < gatherStart) {
-        x = particle.x + Math.sin(elapsed * 1.4 + i) * 8;
-        y = particle.y + Math.cos(elapsed * 1.2 + i * 0.7) * 8;
+        particle.x += particle.driftX * dt;
+        particle.y += particle.driftY * dt;
+        if (particle.x < 0 || particle.x > width) particle.driftX *= -1;
+        if (particle.y < 0 || particle.y > height) particle.driftY *= -1;
+        particle.x = Math.max(0, Math.min(width, particle.x));
+        particle.y = Math.max(0, Math.min(height, particle.y));
+        x = particle.x + Math.sin(elapsed * 1.4 + i) * 5;
+        y = particle.y + Math.cos(elapsed * 1.2 + i * 0.7) * 5;
       } else if (fromTargets) {
         x = fromTargets[i].x + (destination[i].x - fromTargets[i].x) * moveProgress;
         y = fromTargets[i].y + (destination[i].y - fromTargets[i].y) * moveProgress;
+      } else if (scatterProgress !== null && !scattered) {
+        x = destination[i].x + (particle.scatterX - destination[i].x) * scatterProgress;
+        y = destination[i].y + (particle.scatterY - destination[i].y) * scatterProgress;
+        particle.x = x;
+        particle.y = y;
+        if (scatterProgress >= 1 && i === particleCount - 1) scattered = true;
+      } else if (scattered) {
+        if (elapsed >= gatherStart + gatherDuration + numberWindow + stageSpan * 2 + 0.85) {
+          particle.x += particle.driftX * dt;
+          particle.y += particle.driftY * dt;
+          if (particle.x < 0 || particle.x > width) particle.driftX *= -1;
+          if (particle.y < 0 || particle.y > height) particle.driftY *= -1;
+          particle.x = Math.max(0, Math.min(width, particle.x));
+          particle.y = Math.max(0, Math.min(height, particle.y));
+        }
+        x = particle.x;
+        y = particle.y;
       } else {
         x = particle.x + (destination[i].x - particle.x) * gatherProgress;
         y = particle.y + (destination[i].y - particle.y) * gatherProgress;
       }
-      ctx.globalAlpha = alpha * (0.78 + 0.22 * Math.sin(now * 0.003 + i));
+      ctx.globalAlpha = 0.78 + 0.22 * Math.sin(now * 0.003 + i);
       ctx.fillStyle = particle.color;
       ctx.shadowColor = particle.color;
       ctx.shadowBlur = particle.glow;
