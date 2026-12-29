@@ -1,12 +1,13 @@
-(() => {
+(async () => {
+  await window.rainConfigReady;
   const canvas = document.querySelector('#countdown');
   const ctx = canvas.getContext('2d');
   const settings = window.rainConfig?.countdown || {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const particleCount = settings.particleCount ?? 900;
+  const particleCount = settings.particleCount ?? 1600;
   const sequence = (settings.sequence?.length ? settings.sequence : ['3', '2', '1', 'HAPPY', 'BIRTHDAY', 'TO', 'ANEESHA'])
     .map(value => String(value));
-  const colors = ['#ff86bb', '#ffd0e5', '#f0529a', '#ffffff'];
+  const colors = settings.colors || ['#ff86bb', '#ffd0e5', '#f0529a', '#ffffff'];
   let width = 0, height = 0, scale = 1;
   let particles = [], targets = [], scatterPoints = [], finalScatterPoints = [];
   let raf = 0, lastTime = 0, elapsed = 0;

@@ -1,54 +1,60 @@
-// Customize the character rain here.
-window.rainConfig = {
-  // Each stream advances through these characters in order, then loops to the start.
-  characters: "HAPPYBIRTHDAYhappybirthday",
+(() => {
+  const number = (values, key, fallback) => {
+    const parsed = Number(values[key]);
+    return Number.isFinite(parsed) ? parsed : fallback;
+  };
+  const list = (values, key, fallback, separator = ',') =>
+    (values[key] || fallback).split(separator).map(value => value.trim()).filter(Boolean);
 
-  colors: [
-    "#4b102d",
-    "#76133e",
-    "#aa1b58",
-    "#d82775",
-    "#f0529a",
-    "#ff86bb",
-    "#ffd0e5"
-  ],
-
-  mobile: {
-    maxWidth: 499,
-    columnGap: 15,
-    fontSizeMin: 10,
-    fontSizeMax: 13
-  },
-  desktop: {
-    columnGap: 18,
-    fontSizeMin: 11,
-    fontSizeMax: 15
-  },
-
-  speedMin: 45,
-  speedMax: 160,
-  trailLengthMin: 9,
-  trailLengthMax: 25,
-  introDelayMs: 550,
-  tailFade: 0.19,
-  highlightChance: 0.018,
-  startupStaggerMs: 2200,
-  respawnStaggerMs: 900,
-
-  // Edit this list to change the particle countdown and message sequence.
-  countdown: {
-    particleCount: 900,
-    sequence: ["3", "2", "1", "HAPPY", "BIRTHDAY", "TO", "[NAME]"],
-    initialRoamMs: 2500,
-    gatherMs: 900,
-    holdMs: 1000,
-    scatterMs: 380,
-    regroupMs: 550,
-    scatterFraction: 1,
-    scatterRadiusPx: 42,
-    initialOffscreenFraction: 0.92,
-    finalHoldMs: 3000,
-    finalScatterMs: 900,
-    finalScatterFraction: 0.78
-  }
-};
+  window.rainConfigReady = fetch('/api/config', { cache: 'no-store' })
+    .then(response => {
+      if (!response.ok) throw new Error(`Could not load server config (${response.status})`);
+      return response.json();
+    })
+    .then(values => {
+      window.rainConfig = {
+        characters: values.RAIN_CHARACTERS || '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        colors: list(values, 'RAIN_COLORS', '#4b102d,#76133e,#aa1b58,#d82775,#f0529a,#ff86bb,#ffd0e5'),
+        mobile: {
+          maxWidth: number(values, 'MOBILE_MAX_WIDTH', 499),
+          columnGap: number(values, 'MOBILE_COLUMN_GAP', 15),
+          fontSizeMin: number(values, 'MOBILE_FONT_SIZE_MIN', 10),
+          fontSizeMax: number(values, 'MOBILE_FONT_SIZE_MAX', 13)
+        },
+        desktop: {
+          columnGap: number(values, 'DESKTOP_COLUMN_GAP', 18),
+          fontSizeMin: number(values, 'DESKTOP_FONT_SIZE_MIN', 11),
+          fontSizeMax: number(values, 'DESKTOP_FONT_SIZE_MAX', 15)
+        },
+        speedMin: number(values, 'RAIN_SPEED_MIN', 45),
+        speedMax: number(values, 'RAIN_SPEED_MAX', 160),
+        trailLengthMin: number(values, 'RAIN_TRAIL_LENGTH_MIN', 9),
+        trailLengthMax: number(values, 'RAIN_TRAIL_LENGTH_MAX', 25),
+        introDelayMs: number(values, 'RAIN_INTRO_DELAY_MS', 550),
+        tailFade: number(values, 'RAIN_TAIL_FADE', 0.19),
+        highlightChance: number(values, 'RAIN_HIGHLIGHT_CHANCE', 0.018),
+        startupStaggerMs: number(values, 'RAIN_STARTUP_STAGGER_MS', 2200),
+        respawnStaggerMs: number(values, 'RAIN_RESPAWN_STAGGER_MS', 900),
+        countdown: {
+          particleCount: number(values, 'COUNTDOWN_PARTICLE_COUNT', 1600),
+          sequence: list(values, 'COUNTDOWN_SEQUENCE', '3|2|1|HAPPY|BIRTHDAY|TO|ANEESHA', '|'),
+          colors: list(values, 'COUNTDOWN_COLORS', '#ff86bb,#ffd0e5,#f0529a,#ffffff'),
+          initialRoamMs: number(values, 'COUNTDOWN_INITIAL_ROAM_MS', 2500),
+          gatherMs: number(values, 'COUNTDOWN_GATHER_MS', 900),
+          holdMs: number(values, 'COUNTDOWN_HOLD_MS', 1000),
+          scatterMs: number(values, 'COUNTDOWN_SCATTER_MS', 380),
+          regroupMs: number(values, 'COUNTDOWN_REGROUP_MS', 550),
+          scatterFraction: number(values, 'COUNTDOWN_SCATTER_FRACTION', 1),
+          scatterRadiusPx: number(values, 'COUNTDOWN_SCATTER_RADIUS_PX', 42),
+          initialOffscreenFraction: number(values, 'COUNTDOWN_INITIAL_OFFSCREEN_FRACTION', 0.92),
+          finalHoldMs: number(values, 'COUNTDOWN_FINAL_HOLD_MS', 3000),
+          finalScatterMs: number(values, 'COUNTDOWN_FINAL_SCATTER_MS', 900),
+          finalScatterFraction: number(values, 'COUNTDOWN_FINAL_SCATTER_FRACTION', 0.96)
+        }
+      };
+    })
+    .catch(error => {
+      console.error('Animation settings were not loaded from .env. Serve this folder over HTTP and check that .env is accessible.', error);
+      window.rainConfig = {};
+    });
+})();
