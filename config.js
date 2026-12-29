@@ -31,5 +31,16 @@ window.rainConfig = {
   trailLengthMax: 25,
   introDelayMs: 550,
   tailFade: 0.19,
-  highlightChance: 0.018
+  highlightChance: 0.018,
+
+  // Edit this list to change the particle countdown and message sequence.
+  countdown: {
+    particleCount: 900,
+    sequence: ["3", "2", "1", "HAPPY", "BIRTHDAY", "TO", "[NAME]"],
+    initialRoamMs: 2500,
+    gatherMs: 900,
+    holdMs: 1000,
+    scatterMs: 380,
+    regroupMs: 550
+  }
 };
