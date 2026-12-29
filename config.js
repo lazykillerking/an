@@ -41,6 +41,12 @@ window.rainConfig = {
     gatherMs: 900,
     holdMs: 1000,
     scatterMs: 380,
-    regroupMs: 550
+    regroupMs: 550,
+    scatterFraction: 1,
+    scatterRadiusPx: 42,
+    initialOffscreenFraction: 0.92,
+    finalHoldMs: 3000,
+    finalScatterMs: 900,
+    finalScatterFraction: 0.78
   }
 };

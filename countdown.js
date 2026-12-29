@@ -8,7 +8,7 @@
     .map(value => String(value));
   const colors = ['#ff86bb', '#ffd0e5', '#f0529a', '#ffffff'];
   let width = 0, height = 0, scale = 1;
-  let particles = [], targets = [], scatterPoints = [];
+  let particles = [], targets = [], scatterPoints = [], offscreenPoints = [];
   let raf = 0, lastTime = 0, elapsed = 0;
 
   const rand = (min, max) => min + Math.random() * (max - min);
@@ -51,24 +51,52 @@
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
     targets = sequence.map(makeTargets);
-    scatterPoints = sequence.slice(1).map(() => Array.from({ length: particleCount }, () => ({ x: rand(0, width), y: rand(0, height) })));
+    const scatterRadius = settings.scatterRadiusPx ?? 42;
+    scatterPoints = sequence.slice(1).map((_, transition) => Array.from({ length: particleCount }, (_, i) => {
+      const anchor = targets[transition][i];
+      const angle = rand(0, Math.PI * 2);
+      const distance = rand(scatterRadius * 0.35, scatterRadius);
+      return { x: anchor.x + Math.cos(angle) * distance, y: anchor.y + Math.sin(angle) * distance };
+    }));
+    offscreenPoints = Array.from({ length: particleCount }, () => {
+      const side = Math.floor(Math.random() * 4);
+      if (side === 0) return { x: rand(-width * 0.35, -30), y: rand(0, height) };
+      if (side === 1) return { x: rand(width + 30, width * 1.35), y: rand(0, height) };
+      if (side === 2) return { x: rand(0, width), y: rand(-height * 0.35, -30) };
+      return { x: rand(0, width), y: rand(height + 30, height * 1.35) };
+    });
     if (!particles.length) {
-      particles = Array.from({ length: particleCount }, () => ({
-        x: rand(0, width), y: rand(0, height),
+      particles = Array.from({ length: particleCount }, () => {
+        const isOffscreen = Math.random() < (settings.initialOffscreenFraction ?? 0.92);
+        let x = rand(0, width), y = rand(0, height);
+        if (isOffscreen) {
+          const side = Math.floor(Math.random() * 4);
+          if (side === 0) { x = rand(0, width); y = rand(-height * 0.7, -24); }
+          else if (side === 1) { x = rand(0, width); y = rand(height + 24, height * 1.7); }
+          else if (side === 2) { x = rand(-width * 0.7, -24); y = rand(0, height); }
+          else { x = rand(width + 24, width * 1.7); y = rand(0, height); }
+        }
+        return {
+        x, y,
         driftX: rand(-34, 34), driftY: rand(-34, 34),
         radius: rand(1.15, 2.65), color: colors[Math.floor(Math.random() * colors.length)],
         glow: rand(2, 8)
-      }));
+        };
+      });
     }
+    particles.forEach(particle => {
+      particle.x = Math.max(-width * 0.75, Math.min(width * 1.75, particle.x));
+      particle.y = Math.max(-height * 0.75, Math.min(height * 1.75, particle.y));
+    });
   }
 
   function roam(particle, dt) {
     particle.x += particle.driftX * dt;
     particle.y += particle.driftY * dt;
-    if (particle.x < 0 || particle.x > width) particle.driftX *= -1;
-    if (particle.y < 0 || particle.y > height) particle.driftY *= -1;
-    particle.x = Math.max(0, Math.min(width, particle.x));
-    particle.y = Math.max(0, Math.min(height, particle.y));
+    if (particle.x < -width * 0.75 || particle.x > width * 1.75) particle.driftX *= -1;
+    if (particle.y < -height * 0.75 || particle.y > height * 1.75) particle.driftY *= -1;
+    particle.x = Math.max(-width * 0.75, Math.min(width * 1.75, particle.x));
+    particle.y = Math.max(-height * 0.75, Math.min(height * 1.75, particle.y));
   }
 
   function draw(now) {
@@ -83,6 +111,10 @@
     const hold = (settings.holdMs ?? 1000) / 1000;
     const scatter = reducedMotion ? 0 : (settings.scatterMs ?? 380) / 1000;
     const regroup = reducedMotion ? 0 : (settings.regroupMs ?? 550) / 1000;
+    const scatterCount = Math.floor(particleCount * (settings.scatterFraction ?? 1));
+    const finalHold = (settings.finalHoldMs ?? 3000) / 1000;
+    const finalScatter = reducedMotion ? 0 : (settings.finalScatterMs ?? 900) / 1000;
+    const finalScatterCount = Math.floor(particleCount * (settings.finalScatterFraction ?? 0.78));
     const afterRoam = elapsed - roamMs;
     const afterGather = afterRoam - gather;
 
@@ -102,21 +134,50 @@
         const transitionTime = Math.max(0, afterGather) - transitionIndex * transitionLength;
         const currentIndex = Math.min(transitionIndex, sequence.length - 1);
         if (currentIndex >= sequence.length - 1 || sequence.length === 1) {
-          x = targets[sequence.length - 1][i].x;
-          y = targets[sequence.length - 1][i].y;
+          const finalElapsed = Math.max(0, afterGather - (sequence.length - 1) * transitionLength);
+          const finalTarget = targets[sequence.length - 1][i];
+          if (finalElapsed < finalHold || finalScatter === 0) {
+            x = finalTarget.x;
+            y = finalTarget.y;
+          } else if (i < finalScatterCount) {
+            const amount = ease((finalElapsed - finalHold) / finalScatter);
+            x = finalTarget.x + (offscreenPoints[i].x - finalTarget.x) * amount;
+            y = finalTarget.y + (offscreenPoints[i].y - finalTarget.y) * amount;
+          } else {
+            x = finalTarget.x;
+            y = finalTarget.y;
+          }
         } else if (transitionTime < hold) {
           x = targets[currentIndex][i].x;
           y = targets[currentIndex][i].y;
         } else if (transitionTime < hold + scatter) {
-          const amount = ease((transitionTime - hold) / scatter);
-          const cloud = scatterPoints[currentIndex][i];
-          x = targets[currentIndex][i].x + (cloud.x - targets[currentIndex][i].x) * amount;
-          y = targets[currentIndex][i].y + (cloud.y - targets[currentIndex][i].y) * amount;
+          if (i < scatterCount) {
+            const amount = ease((transitionTime - hold) / scatter);
+            const cloud = scatterPoints[currentIndex][i];
+            x = targets[currentIndex][i].x + (cloud.x - targets[currentIndex][i].x) * amount;
+            y = targets[currentIndex][i].y + (cloud.y - targets[currentIndex][i].y) * amount;
+          } else {
+            x = targets[currentIndex][i].x;
+            y = targets[currentIndex][i].y;
+          }
         } else {
           const amount = ease((transitionTime - hold - scatter) / regroup);
           const cloud = scatterPoints[currentIndex][i];
-          x = cloud.x + (targets[currentIndex + 1][i].x - cloud.x) * amount;
-          y = cloud.y + (targets[currentIndex + 1][i].y - cloud.y) * amount;
+          const startX = i < scatterCount ? cloud.x : targets[currentIndex][i].x;
+          const startY = i < scatterCount ? cloud.y : targets[currentIndex][i].y;
+          x = startX + (targets[currentIndex + 1][i].x - startX) * amount;
+          y = startY + (targets[currentIndex + 1][i].y - startY) * amount;
+        }
+      }
+      if (elapsed >= roamMs + gather && afterGather >= 0) {
+        const transitionLength = hold + scatter + regroup;
+        const transitionIndex = Math.floor(afterGather / transitionLength);
+        const transitionTime = afterGather - transitionIndex * transitionLength;
+        const isSettled = transitionIndex >= sequence.length - 1 || transitionTime < hold || transitionTime >= hold + scatter + regroup;
+        if (isSettled && (transitionIndex >= sequence.length - 1 || transitionTime < hold)) {
+          const wobble = 1.35;
+          x += Math.sin(now * 0.012 + i * 1.7) * wobble;
+          y += Math.cos(now * 0.011 + i * 1.3) * wobble;
         }
       }
       ctx.globalAlpha = 0.78 + 0.22 * Math.sin(now * 0.003 + i);
