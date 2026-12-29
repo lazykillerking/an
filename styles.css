@@ -4,3 +4,5 @@ body { min-height: 100svh; }
 main { position: fixed; inset: 0; }
 canvas { display: block; width: 100%; height: 100%; }
 #countdown { position: fixed; inset: 0; pointer-events: none; }
+body.white-screen, body.white-screen main { background: #fff; }
+body.white-screen canvas { visibility: hidden; }

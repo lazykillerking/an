@@ -10,7 +10,7 @@
   const colors = settings.colors || ['#ff86bb', '#ffd0e5', '#f0529a', '#ffffff'];
   let width = 0, height = 0, scale = 1;
   let particles = [], targets = [], scatterPoints = [], finalScatterPoints = [];
-  let raf = 0, lastTime = 0, elapsed = 0;
+  let raf = 0, lastTime = 0, elapsed = 0, screenReady = false;
 
   const rand = (min, max) => min + Math.random() * (max - min);
   const ease = t => {
@@ -117,6 +117,8 @@
     const finalHold = (settings.finalHoldMs ?? 3000) / 1000;
     const finalScatter = reducedMotion ? 0 : (settings.finalScatterMs ?? 900) / 1000;
     const finalScatterCount = Math.floor(particleCount * (settings.finalScatterFraction ?? 0.78));
+    const finalNameStart = roamMs + gather + (sequence.length - 1) * (hold + scatter + regroup);
+    screenReady = elapsed >= finalNameStart + finalHold + finalScatter;
     const afterRoam = elapsed - roamMs;
     const afterGather = afterRoam - gather;
     const gatherProgress = gather > 0 ? ease(afterRoam / gather) : 1;
@@ -203,6 +205,11 @@
   }
 
   resize();
+  document.querySelector('main').addEventListener('pointerdown', () => {
+    if (!screenReady) return;
+    document.body.classList.add('white-screen');
+    cancelAnimationFrame(raf);
+  });
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
   raf = requestAnimationFrame(draw);
