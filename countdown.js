@@ -210,6 +210,10 @@
     document.body.classList.add('white-screen');
     cancelAnimationFrame(raf);
   });
+  document.querySelector('#teddy').addEventListener('click', event => {
+    event.stopPropagation();
+    event.currentTarget.classList.add('moved');
+  });
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });
   raf = requestAnimationFrame(draw);

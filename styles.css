@@ -12,3 +12,38 @@ body.white-screen, body.white-screen main {
   background-size: cover;
 }
 body.white-screen canvas { visibility: hidden; }
+#teddy {
+  display: none;
+  position: fixed;
+  z-index: 2;
+  top: 50%;
+  left: 50%;
+  width: clamp(140px, 38vmin, 360px);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  transition: transform 900ms cubic-bezier(.2,.75,.25,1);
+  -webkit-tap-highlight-color: transparent;
+}
+body.white-screen #teddy { display: block; }
+#teddy img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: opacity 350ms ease;
+}
+#teddy .teddy-cozy { opacity: 0; }
+#teddy.moved {
+  transform: translate(calc(-50vw + clamp(20px, 6vw, 80px)), calc(50vh - clamp(20px, 6vh, 80px) - 100%));
+  cursor: default;
+}
+#teddy.moved .teddy-front { opacity: 0; }
+#teddy.moved .teddy-cozy { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  #teddy, #teddy img { transition-duration: 1ms; }
+}
