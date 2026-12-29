@@ -1,7 +1,7 @@
 // Customize the character rain here.
 window.rainConfig = {
   // Each stream advances through these characters in order, then loops to the start.
-  characters: "アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%&*+-<>/",
+  characters: "HAPPYBIRTHDAYhappybirthday",
 
   colors: [
     "#4b102d",
