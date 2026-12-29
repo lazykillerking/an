@@ -82,8 +82,7 @@
         return {
         x, y,
         driftX: rand(-34, 34), driftY: rand(-34, 34),
-        radius: rand(1.15, 2.65), color: colors[Math.floor(Math.random() * colors.length)],
-        glow: rand(2, 8)
+        radius: rand(1.15, 2.65), colorIndex: Math.floor(Math.random() * colors.length)
         };
       });
     }
@@ -120,6 +119,8 @@
     const finalScatterCount = Math.floor(particleCount * (settings.finalScatterFraction ?? 0.78));
     const afterRoam = elapsed - roamMs;
     const afterGather = afterRoam - gather;
+    const gatherProgress = gather > 0 ? ease(afterRoam / gather) : 1;
+    const buckets = colors.map(() => []);
 
     particles.forEach((particle, i) => {
       let x, y;
@@ -128,9 +129,8 @@
         x = particle.x + Math.sin(elapsed * 1.4 + i) * 5;
         y = particle.y + Math.cos(elapsed * 1.2 + i * 0.7) * 5;
       } else if (afterRoam < gather) {
-        const amount = ease(afterRoam / gather);
-        x = particle.x + (targets[0][i].x - particle.x) * amount;
-        y = particle.y + (targets[0][i].y - particle.y) * amount;
+        x = particle.x + (targets[0][i].x - particle.x) * gatherProgress;
+        y = particle.y + (targets[0][i].y - particle.y) * gatherProgress;
       } else {
         const transitionLength = hold + scatter + regroup;
         const transitionIndex = Math.floor(Math.max(0, afterGather) / transitionLength);
@@ -180,14 +180,23 @@
           y += Math.cos(now * 0.011 + i * 1.3) * wobble;
         }
       }
-      ctx.globalAlpha = 0.78 + 0.22 * Math.sin(now * 0.003 + i);
-      ctx.fillStyle = particle.color;
-      ctx.shadowColor = particle.color;
-      ctx.shadowBlur = particle.glow;
-      ctx.beginPath();
-      ctx.arc(x, y, particle.radius, 0, Math.PI * 2);
-      ctx.fill();
+      buckets[particle.colorIndex].push(x, y, particle.radius);
     });
+    // Batch circles by color so thousands of particles need only a few glow passes.
+    for (let colorIndex = 0; colorIndex < buckets.length; colorIndex++) {
+      const points = buckets[colorIndex];
+      if (!points.length) continue;
+      ctx.beginPath();
+      for (let i = 0; i < points.length; i += 3) {
+        ctx.moveTo(points[i] + points[i + 2], points[i + 1]);
+        ctx.arc(points[i], points[i + 1], points[i + 2], 0, Math.PI * 2);
+      }
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = colors[colorIndex];
+      ctx.shadowColor = colors[colorIndex];
+      ctx.shadowBlur = 5;
+      ctx.fill();
+    }
     ctx.globalAlpha = 1;
     ctx.shadowBlur = 0;
     raf = requestAnimationFrame(draw);
