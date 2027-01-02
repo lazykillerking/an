@@ -215,36 +215,69 @@
   const message = document.querySelector('#message');
   let messageStarted = false;
   let typingTimer = 0;
-  const messageText = messageSettings.text || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.';
+  const messageText = (messageSettings.text || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.')
+    .replace(/\\n/g, '\n');
+  const messageTokens = messageText.split(/(\\b|\\pause)/g).filter(Boolean);
+  const fitMessage = () => {
+    if (!messageStarted) return;
+    const visibleText = message.textContent;
+    message.textContent = messageText || visibleText;
+    // MESSAGE_FONT_SIZE_PX is the reference size for a 1200×700 viewport.
+    // Scale it both up and down with the usable viewport, then constrain it
+    // against the message's actual white-area box below.
+    const viewportScale = Math.min(window.innerWidth / 1200, window.innerHeight / 700);
+    const preferred = Math.max(8, (messageSettings.fontSize ?? 32) * Math.max(0.3, Math.min(2, viewportScale)));
+    let low = 8, high = preferred, best = 8;
+    while (high - low > 0.25) {
+      const size = (low + high) / 2;
+      message.style.fontSize = `${size}px`;
+      if (message.scrollHeight <= message.clientHeight + 1 && message.scrollWidth <= message.clientWidth + 1) {
+        best = size;
+        low = size;
+      } else high = size;
+    }
+    message.style.fontSize = `${best}px`;
+    message.textContent = visibleText;
+  };
   const typeMessage = async () => {
     if (messageStarted) return;
     messageStarted = true;
-    message.style.fontFamily = `${messageSettings.font || 'love_2'}, "love_2", cursive`;
+    message.style.fontFamily = `${messageSettings.font || 'love_2'}, cursive`;
     message.style.display = 'block';
     message.style.fontSize = `${messageSettings.fontSize ?? 32}px`;
     message.textContent = messageText;
     if (document.fonts?.ready) await document.fonts.ready;
-    // Reduce the configured size only as much as needed for this viewport.
-    let low = 8, high = Math.max(8, messageSettings.fontSize ?? 32), best = low;
-    while (high - low > 0.5) {
-      const size = (low + high) / 2;
-      message.style.fontSize = `${size}px`;
-      if (message.scrollHeight <= message.clientHeight + 1 && message.scrollWidth <= message.clientWidth + 1) {
-        best = size; low = size;
-      } else high = size;
-    }
-    message.style.fontSize = `${best}px`;
+    fitMessage();
     message.textContent = '';
+    const caret = document.createElement('span');
+    caret.className = 'type-caret';
+    caret.setAttribute('aria-hidden', 'true');
+    message.append(caret);
     requestAnimationFrame(() => message.classList.add('visible'));
-    const chars = Array.from(messageText);
+    const tokens = messageTokens.flatMap(token => token === '\\b' || token === '\\pause' ? [token] : Array.from(token));
     let index = 0;
     const typeNext = () => {
-      if (index >= chars.length) return;
-      message.append(chars[index++]);
+      if (index >= tokens.length) {
+        caret.remove();
+        return;
+      }
+      const token = tokens[index++];
+      if (index >= tokens.length && token !== '\\b' && token !== '\\pause') {
+        message.insertBefore(document.createTextNode(token), caret);
+        caret.remove();
+        return;
+      }
+      if (token === '\\b' || token === '\\pause') {
+        typingTimer = window.setTimeout(typeNext, 1000);
+        return;
+      }
+      message.insertBefore(document.createTextNode(token), caret);
       typingTimer = window.setTimeout(typeNext, Math.max(1, messageSettings.speedMs ?? 55));
     };
     typeNext();
   };
+  window.addEventListener('resize', fitMessage, { passive: true });
+  window.visualViewport?.addEventListener('resize', fitMessage, { passive: true });
   teddy.addEventListener('click', event => {
     event.stopPropagation();
     event.currentTarget.classList.add('moved');

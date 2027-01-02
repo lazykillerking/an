@@ -56,7 +56,9 @@
           text: values.MESSAGE_TEXT || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.',
           speedMs: number(values, 'MESSAGE_TYPEWRITER_SPEED_MS', 55),
           fontSize: number(values, 'MESSAGE_FONT_SIZE_PX', 32),
-          font: values.MESSAGE_FONT || 'love_2'
+          font: ['love_2', 'love_3', 'love_8'].includes((values.MESSAGE_FONT || '').trim().toLowerCase())
+            ? values.MESSAGE_FONT.trim().toLowerCase()
+            : 'love_2'
         }
       };
     })
