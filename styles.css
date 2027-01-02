@@ -27,6 +27,14 @@ body.white-screen, body.white-screen main {
   background-size: cover;
 }
 body.white-screen canvas { visibility: hidden; }
+body.blank-screen, body.blank-screen main {
+  background-color: #fff;
+  background-image: none;
+}
+body.blank-screen #teddy,
+body.blank-screen #message,
+body.blank-screen #continue,
+body.blank-screen #orientation-gate { display: none; }
 #teddy {
   display: none;
   position: fixed;
@@ -92,6 +100,30 @@ body.white-screen #teddy { display: block; }
 @keyframes caret-blink {
   50% { opacity: 0; }
 }
+#continue {
+  position: fixed;
+  z-index: 3;
+  top: 76%;
+  left: 50%;
+  padding: 0.55em 1.4em;
+  border: 2px solid #8f1831;
+  border-radius: 999px;
+  color: #fffaf3;
+  background: #a92537;
+  font: 600 clamp(15px, 1.8vw, 22px)/1.2 system-ui, sans-serif;
+  cursor: pointer;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(-50%, -50%);
+  transition: opacity 2000ms ease, visibility 0s linear 2000ms, background-color 150ms ease;
+}
+#continue.visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s, 0s, 0s;
+}
+#continue:hover { background: #8f1831; }
+#continue:focus-visible { outline: 3px solid #4b102d; outline-offset: 4px; }
 @media (max-width: 600px) {
   #message { width: min(72vw, 900px); max-height: 44vh; }
 }
@@ -116,5 +148,11 @@ body.white-screen #teddy { display: block; }
   #message { width: min(64vw, 900px); max-height: 48vh; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #teddy, #teddy img, #message { transition-duration: 1ms; }
+  #teddy, #teddy img, #message, #continue { transition-duration: 1ms; }
+}
+body.blank-screen #teddy,
+body.blank-screen #message,
+body.blank-screen #continue,
+body.blank-screen #orientation-gate {
+  display: none;
 }

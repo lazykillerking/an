@@ -213,6 +213,14 @@
   });
   const teddy = document.querySelector('#teddy');
   const message = document.querySelector('#message');
+  const continueButton = document.querySelector('#continue');
+  continueButton.textContent = messageSettings.continueText || 'Continue';
+  const revealContinue = () => {
+    window.setTimeout(() => {
+      continueButton.setAttribute('aria-hidden', 'false');
+      continueButton.classList.add('visible');
+    }, 1200);
+  };
   let messageStarted = false;
   let typingTimer = 0;
   const messageText = (messageSettings.text || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.')
@@ -259,12 +267,14 @@
     const typeNext = () => {
       if (index >= tokens.length) {
         caret.remove();
+        revealContinue();
         return;
       }
       const token = tokens[index++];
       if (index >= tokens.length && token !== '\\b' && token !== '\\pause') {
         message.insertBefore(document.createTextNode(token), caret);
         caret.remove();
+        revealContinue();
         return;
       }
       if (token === '\\b' || token === '\\pause') {
@@ -278,6 +288,12 @@
   };
   window.addEventListener('resize', fitMessage, { passive: true });
   window.visualViewport?.addEventListener('resize', fitMessage, { passive: true });
+  continueButton.addEventListener('click', () => {
+    document.body.classList.add('blank-screen');
+    message.remove();
+    teddy.remove();
+    continueButton.remove();
+  });
   teddy.addEventListener('click', event => {
     event.stopPropagation();
     event.currentTarget.classList.add('moved');
