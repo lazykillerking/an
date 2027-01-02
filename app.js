@@ -1,5 +1,5 @@
 (async () => {
-  await window.rainConfigReady;
+  await Promise.all([window.rainConfigReady, window.orientationReady]);
   const config = window.rainConfig || {};
   const canvas = document.querySelector('#rain');
   const ctx = canvas.getContext('2d', { alpha: false });

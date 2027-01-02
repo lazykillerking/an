@@ -44,7 +44,7 @@ body.white-screen #teddy { display: block; }
 }
 #teddy .teddy-cozy { opacity: 0; }
 #teddy.moved {
-  transform: translate(calc(-50vw + clamp(20px, 6vw, 80px)), calc(50vh - clamp(20px, 6vh, 80px) - 100%));
+  transform: translate(calc(-50vw + clamp(12px, 4vw, 52px)), calc(50vh - clamp(20px, 6vh, 80px) - 100%));
   cursor: default;
 }
 #teddy.moved .teddy-front { opacity: 0; }
@@ -54,8 +54,8 @@ body.white-screen #teddy { display: block; }
   position: fixed;
   z-index: 1;
   top: 50%;
-  left: 50%;
-  width: min(76vw, 1000px);
+  left: 59%;
+  width: min(70vw, 1000px);
   max-height: 72vh;
   margin: 0;
   overflow: hidden;
@@ -74,10 +74,30 @@ body.white-screen #teddy { display: block; }
 @media (max-width: 600px) {
   #message {
     top: 50%;
-    left: 50%;
-    width: 88vw;
+    left: 59%;
+    width: 70vw;
     max-height: 62vh;
   }
+}
+#orientation-gate[hidden] { display: none; }
+#orientation-gate {
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #4b102d;
+  background: #fff8f0;
+  font-family: "love_2", cursive;
+  text-align: center;
+}
+.orientation-card { max-width: 24rem; }
+.orientation-icon { font: 4rem/1 system-ui, sans-serif; }
+.orientation-card p { margin: 1rem 0 0.5rem; font-size: clamp(1.6rem, 7vw, 2.5rem); }
+.orientation-card small { font: 0.95rem/1.5 system-ui, sans-serif; }
+@media (max-height: 600px) and (pointer: coarse) and (orientation: landscape) {
+  #message { left: 59%; width: min(70vw, 900px); max-height: 72vh; }
 }
 @media (prefers-reduced-motion: reduce) {
   #teddy, #teddy img, #message { transition-duration: 1ms; }

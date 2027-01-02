@@ -1,5 +1,5 @@
 (async () => {
-  await window.rainConfigReady;
+  await Promise.all([window.rainConfigReady, window.orientationReady]);
   const canvas = document.querySelector('#countdown');
   const ctx = canvas.getContext('2d');
   const settings = window.rainConfig?.countdown || {};
