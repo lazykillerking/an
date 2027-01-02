@@ -3,6 +3,7 @@
   const canvas = document.querySelector('#countdown');
   const ctx = canvas.getContext('2d');
   const settings = window.rainConfig?.countdown || {};
+  const messageSettings = window.rainConfig?.message || {};
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const particleCount = settings.particleCount ?? 1600;
   const sequence = (settings.sequence?.length ? settings.sequence : ['3', '2', '1', 'HAPPY', 'BIRTHDAY', 'TO', 'ANEESHA'])
@@ -210,9 +211,51 @@
     document.body.classList.add('white-screen');
     cancelAnimationFrame(raf);
   });
-  document.querySelector('#teddy').addEventListener('click', event => {
+  const teddy = document.querySelector('#teddy');
+  const message = document.querySelector('#message');
+  let messageStarted = false;
+  let typingTimer = 0;
+  const messageText = messageSettings.text || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.';
+  const typeMessage = async () => {
+    if (messageStarted) return;
+    messageStarted = true;
+    message.style.fontFamily = `${messageSettings.font || 'love_2'}, "love_2", cursive`;
+    message.style.display = 'block';
+    message.style.fontSize = `${messageSettings.fontSize ?? 32}px`;
+    message.textContent = messageText;
+    if (document.fonts?.ready) await document.fonts.ready;
+    // Reduce the configured size only as much as needed for this viewport.
+    let low = 8, high = Math.max(8, messageSettings.fontSize ?? 32), best = low;
+    while (high - low > 0.5) {
+      const size = (low + high) / 2;
+      message.style.fontSize = `${size}px`;
+      if (message.scrollHeight <= message.clientHeight + 1 && message.scrollWidth <= message.clientWidth + 1) {
+        best = size; low = size;
+      } else high = size;
+    }
+    message.style.fontSize = `${best}px`;
+    message.textContent = '';
+    requestAnimationFrame(() => message.classList.add('visible'));
+    const chars = Array.from(messageText);
+    let index = 0;
+    const typeNext = () => {
+      if (index >= chars.length) return;
+      message.append(chars[index++]);
+      typingTimer = window.setTimeout(typeNext, Math.max(1, messageSettings.speedMs ?? 55));
+    };
+    typeNext();
+  };
+  teddy.addEventListener('click', event => {
     event.stopPropagation();
     event.currentTarget.classList.add('moved');
+    const onMoveEnd = moveEvent => {
+      if (moveEvent.target !== teddy || moveEvent.propertyName !== 'transform') return;
+      teddy.removeEventListener('transitionend', onMoveEnd);
+      typeMessage();
+    };
+    teddy.addEventListener('transitionend', onMoveEnd);
+    // Covers reduced-motion styles and browsers that skip transitionend.
+    window.setTimeout(typeMessage, reducedMotion ? 1 : 1100);
   });
   window.addEventListener('resize', resize, { passive: true });
   window.addEventListener('pagehide', () => cancelAnimationFrame(raf), { once: true });

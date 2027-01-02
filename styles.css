@@ -1,4 +1,9 @@
 * { box-sizing: border-box; }
+@font-face {
+  font-family: "love_2";
+  src: url("assets/fonts/love_2/Love.ttf") format("truetype");
+  font-display: swap;
+}
 html, body, main { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #000; }
 body { min-height: 100svh; }
 main { position: fixed; inset: 0; }
@@ -44,6 +49,36 @@ body.white-screen #teddy { display: block; }
 }
 #teddy.moved .teddy-front { opacity: 0; }
 #teddy.moved .teddy-cozy { opacity: 1; }
+#message {
+  display: none;
+  position: fixed;
+  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: min(76vw, 1000px);
+  max-height: 72vh;
+  margin: 0;
+  overflow: hidden;
+  color: #4b102d;
+  font-family: var(--message-font, "love_2"), "love_2", cursive;
+  font-size: var(--message-font-size, 32px);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity 350ms ease;
+}
+#message.visible { display: block; opacity: 1; }
+@media (max-width: 600px) {
+  #message {
+    top: 50%;
+    left: 50%;
+    width: 88vw;
+    max-height: 62vh;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
-  #teddy, #teddy img { transition-duration: 1ms; }
+  #teddy, #teddy img, #message { transition-duration: 1ms; }
 }

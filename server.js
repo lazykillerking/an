@@ -1,6 +1,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 
 const root = __dirname;
 const port = Number(process.env.PORT || 3000);
@@ -12,7 +13,8 @@ const mimeTypes = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
-  '.svg': 'image/svg+xml'
+  '.svg': 'image/svg+xml',
+  '.ttf': 'font/ttf'
 };
 
 function readEnv() {
@@ -85,6 +87,14 @@ const server = http.createServer((request, response) => {
   });
 });
 
-server.listen(port, '127.0.0.1', () => {
+server.listen(port, '0.0.0.0', () => {
   console.log(`App running at http://localhost:${port}`);
+  const networkInterfaces = os.networkInterfaces();
+  const localAddresses = Object.values(networkInterfaces)
+    .flatMap(addresses => addresses || [])
+    .filter(address => address.family === 'IPv4' && !address.internal)
+    .map(address => address.address);
+  for (const address of localAddresses) {
+    console.log(`On your local network: http://${address}:${port}`);
+  }
 });

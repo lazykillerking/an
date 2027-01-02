@@ -51,6 +51,12 @@
           finalHoldMs: number(values, 'COUNTDOWN_FINAL_HOLD_MS', 3000),
           finalScatterMs: number(values, 'COUNTDOWN_FINAL_SCATTER_MS', 900),
           finalScatterFraction: number(values, 'COUNTDOWN_FINAL_SCATTER_FRACTION', 0.96)
+        },
+        message: {
+          text: values.MESSAGE_TEXT || 'Some days arrive wrapped in ordinary moments, then turn into something worth remembering. May this year bring you warm laughter, kind surprises, and little adventures that make every day feel special.',
+          speedMs: number(values, 'MESSAGE_TYPEWRITER_SPEED_MS', 55),
+          fontSize: number(values, 'MESSAGE_FONT_SIZE_PX', 32),
+          font: values.MESSAGE_FONT || 'love_2'
         }
       };
     })
